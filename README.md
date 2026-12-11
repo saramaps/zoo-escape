@@ -14,13 +14,13 @@ There are **8 endings** to discover, and only one of them gets you out. The trac
 
 ## Python version
 
-The original game is a terminal game written in Python. To play it:
+The original game version of the game written in Python. Run in python terminal to play:
 
 ```
 python zoo_escape.py
 ```
 
-Type `play` to play or `test` to run the tests. You can also run `python zoo_escape.py play` or `python zoo_escape.py test`.
+Type `play` to play or `test` to run the tests in terminal. You can also run `python zoo_escape.py play` or `python zoo_escape.py test`.
 
 ## Files
 
@@ -33,7 +33,8 @@ Type `play` to play or `test` to run the tests. You can also run `python zoo_esc
 
 ## Possible Updates
 - an achievement system (ex. eating 100 cheetos)
-- maybe a cool thing happens when you get every ending (achievement + something awesome)
+- maybe a cool thing happens when you get every ending (achievement + something awesome?!)
+- i might let you insert the cheeto
 
 ## Credits
 
