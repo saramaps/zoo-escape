@@ -32,6 +32,7 @@ Type `play` to play or `test` to run the tests in terminal. You can also run `py
 | `test_my_solution.py` | The original tests |
 
 ## Possible Updates
+  **Mostly I want to push updates to the browser version, but I might improve upon the python one too**
 - an achievement system (ex. eating 100 cheetos)
 - maybe a cool thing happens when you get every ending (achievement + something awesome?!)
 - i might let you insert the cheeto
