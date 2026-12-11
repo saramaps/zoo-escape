@@ -1,0 +1,88 @@
+def print_introduction():
+    print("- Welcome to Zoo Escape!")
+    print("- You are an animal locked up at the zoo.")
+    print("- Choose your route wisely,")
+    print("- and maybe you will escape.")
+	
+def get_initial_state():
+	initial_state = {"game status":"playing",
+                 "location":"The Zoo",
+                 "holding":"no items",
+                 "character":"animal"} 
+	return initial_state
+
+def print_current_state(initial_state):
+    print("")
+    print("*******************************")
+    print("MENU:")
+    print("- Hello there,",initial_state["character"]+"!")
+    print("- Right now you are",initial_state["game status"])
+    print("-",initial_state["location"])
+    print("- while holding",initial_state["holding"]+".")
+    print("*******************************")   
+    print("")
+	
+def get_options(initial_state):
+	option_list = ["tiger","penguin","panda","menu","die"]
+	return option_list
+
+def print_options(option_list):
+	for item in option_list:
+		print(item)
+		
+
+def get_user_input(option_list):
+	while user_input != 'quit':
+		print ("Which animal would you like to be?")
+		user_input = input ("A Tiger, Penguin, or a Panda? ")
+
+		if user_input == 'tiger':
+			print ("RAWR...Good choice!")
+			return user_input
+		elif user_input == 'penguin':
+			print ("*waddle waddle* Good choice!")
+			return user_input
+		elif user_input == 'panda':
+			print ("Be careful! I'm almost extinct!")
+			return user_input
+		elif user_input == 'menu':
+			print ("Accessing...")
+			return user_input
+		
+		else:
+			print ("Sorry, that's not an option. Try again")
+			return user_input
+
+
+
+def process_command(user_input, initial_state):
+    if user_input == 'tiger':
+        initial_state["location"] = "The Zoo Cage"
+        initial_state["animal"] = "tiger"
+    elif user_input == 'penguin':
+        initial_state["location"] = "The Zoo Cage"
+        initial_state["animal"] = "penguin"
+    elif user_input == 'panda':
+        initial_state["location"] = "The Zoo Cage"
+        initial_state["animal"] = "panda"
+		
+    elif user_input == 'quit':
+        initial_state["game status"] = "quit"
+	elif user_input == 'tiger':
+        initial_state["game status"] = "won"
+	elif user_input == 'die':
+        initial_state["game status"] = "lose"
+		
+	elif user_input == 'menu':
+        print_current_state(initial_state)
+		
+		
+		
+def print_game_ending(initial_state):
+    
+    if initial_state["game status"] == 'quit':
+        print(initial_state["game status"])
+    elif initial_state["game status"] == 'won':
+        print(initial_state["game status"])
+    elif initial_state["game status"] == 'lose':
+        print(initial_state["game status"])  

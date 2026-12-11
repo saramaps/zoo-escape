@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Zoo Escape: a pixel art adventure game by Sara.">
+<title>Zoo Escape</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a small handheld arcade game
+   IDEA a jungle-green arcade cabinet with Sara's zoo inside the screen
+   PICTURE the pixel-art scene canvas, redrawn for every room, item and ending
+   COLOUR deep jungle green housing, banana yellow accent, cream text
+   TYPE Press Start 2P for title and buttons + VT323 for story text
+   LAYOUT one column: title, screen, status strip, story box, choice buttons */
+:root{color-scheme:dark;--bg:#0e1f16;--case:#1d3a28;--case2:#26492f;--edge:#0a1610;--ink:#f6efd9;--dim:#a9c2a8;--sun:#ffd23f;--red:#ff5a4e}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);background-image:radial-gradient(#173324 1.5px,transparent 1.5px);background-size:14px 14px;color:var(--ink);font:22px/1.15 VT323,ui-monospace,monospace;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 28px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.cab{background:var(--case);border:4px solid var(--edge);box-shadow:inset 0 0 0 4px var(--case2),0 8px 0 var(--edge);padding:16px;border-radius:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font:22px/1.1 "Press Start 2P",monospace;margin:0;color:var(--sun);text-shadow:3px 3px 0 var(--edge);letter-spacing:-.02em}
+.ends{display:flex;align-items:center;gap:8px;font-size:20px;color:var(--dim)}
+.ends i{display:inline-block;width:12px;height:12px;background:var(--edge);border:2px solid #355a40}
+.ends i.on{background:var(--red);border-color:#ffb1a8}
+.ends i.win{background:var(--sun);border-color:#fff2a8}
+.screen{position:relative;border:4px solid var(--edge);border-radius:6px;background:#000;overflow:hidden;aspect-ratio:16/9}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.banner{position:absolute;left:0;right:0;top:12%;text-align:center;font:clamp(14px,3.6vw,26px)/1.3 "Press Start 2P",monospace;color:var(--sun);text-shadow:3px 3px 0 #000,-2px -2px 0 #000;padding:0 10px}
+.banner.lose{color:#fff;text-shadow:3px 3px 0 #7a0d06,-2px -2px 0 #000}
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.hud>div{background:var(--edge);border-radius:6px;padding:6px 10px;display:flex;align-items:center;gap:8px}
+.hud b{font:9px "Press Start 2P",monospace;color:var(--dim);display:block;margin-bottom:2px}
+.hud span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#inv{width:30px;height:30px;flex:none;image-rendering:pixelated;background:#13281b;border-radius:3px}
+.talk{background:#f6efd9;color:#1b2a1f;border:4px solid var(--edge);border-radius:6px;padding:10px 14px;min-height:96px;font-size:23px}
+.talk p{margin:0}
+.talk p.new{animation:in .35s steps(4) both}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.opts button{font:12px/1.4 "Press Start 2P",monospace;text-align:left;min-height:48px;padding:10px 12px;color:#1b1405;background:var(--sun);border:0;border-radius:6px;box-shadow:0 4px 0 #a87d00;cursor:pointer;display:flex;gap:10px;align-items:center}
+.opts button kbd{font:inherit;background:#1b1405;color:var(--sun);border-radius:3px;padding:3px 6px;flex:none}
+.opts button:hover{filter:brightness(1.08)}
+.opts button:active{transform:translateY(3px);box-shadow:0 1px 0 #a87d00}
+.opts button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.opts button.q{background:#3c5e45;color:var(--ink);box-shadow:0 4px 0 var(--edge)}
+.opts button.q kbd{background:var(--edge);color:var(--ink)}
+.note{color:var(--dim);font-size:19px;margin:14px 4px 0}
+@media(max-width:520px){.cab{padding:10px}h1{font-size:16px}.hud{grid-template-columns:1fr 1fr}.hud div:last-child{grid-column:1/-1}.opts{grid-template-columns:1fr}.talk{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.talk p.new{animation:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<main class="cab">
+  <div class="top">
+    <h1>Zoo Escape</h1>
+    <div class="ends" id="ends" title="Endings found"></div>
+  </div>
+  <div class="screen"><canvas id="c" width="192" height="108" aria-label="Pixel art scene"></canvas><div class="banner" id="banner" hidden></div></div>
+  <div class="hud">
+    <div><div><b>Animal</b><span id="hCh">Animal</span></div></div>
+    <div><div><b>Location</b><span id="hLoc">The Zoo</span></div></div>
+    <div><canvas id="inv" width="12" height="12"></canvas><div><b>Holding</b><span id="hHold">no item</span></div></div>
+  </div>
+  <div class="talk" id="talk" aria-live="polite"></div>
+  <div class="opts" id="opts"></div>
+</main>
+<p class="note">Click a choice or press its number key. Game design and story by Sara; pixel art drawn in code.</p>
+</div>
+
+<script>
+{
+// ---------- Sara's game logic, ported from adventure.py ----------
+const fresh=()=>({status:"playing",loc:"The Zoo",hold:"no item",ch:"animal"});
+function getOptions(s){
+  const h=s.hold;
+  switch(s.loc){
+    case "The Zoo":return["tiger","penguin","panda","quit"];
+    case "Zoo Cage":
+      if(h==="bobby pin")return["insert bobby pin","pick up cheeto","pick up bobby pin","quit"];
+      if(h==="cheeto")return["eat cheeto","pick up cheeto","pick up bobby pin","quit"];
+      return["pick up cheeto","pick up bobby pin","quit"];
+    case "Zoo Grounds":
+      return h==="map"?["go to orangutan exhibit","go to gift shop","go to putt-putt course","quit"]:["go to orangutan exhibit","go to gift shop","quit"];
+    case "Orangutan Exhibit":return["greet orangutan","laugh at orangutan","back to zoo grounds","quit"];
+    case "Orangutan Exhibit ":
+      return h==="monkey stuffie"?["give stuffie","greet orangutan","laugh at orangutan","back to zoo grounds","quit"]:["greet orangutan","laugh at orangutan","back to zoo grounds","quit"];
+    case "Gift Shop":return["take a stuffie","admire statue","back to zoo grounds","quit"];
+    case "Putt-Putt Course":return["play putt-putt","drive golf cart","quit"];
+    case "Forked Path":return["go to parking lot","go to zoo gates","quit"];
+    case "Parking Lot":return["venture into lot","search trash bin","back to forked path","quit"];
+    case "Zoo Gates":
+      if(h==="monkey stuffie")return["throw stuffie at zookeeper","throw stuffie in bushes","back to forked path","quit"];
+      if(h==="soda can")return["throw can at zookeeper","throw can on ground","back to forked path","quit"];
+      return["run past","back to forked path","quit"];
+    case "Zoo Gates ":return["escape to woods","quit"];
+  }
+  return["quit"];
+}
+function processCommand(cmd,s){
+  const c=s.ch;
+  const lose=()=>{s.status="lose"};
+  switch(cmd){
+    case "quit":s.status="quit";return[];
+    case "tiger":s.loc="Zoo Cage";s.ch="Tiger";return["Tiger: RAWR...Good choice!"];
+    case "penguin":s.loc="Zoo Cage";s.ch="Penguin";return["Penguin: *waddle waddle* Let's do this!"];
+    case "panda":s.loc="Zoo Cage";s.ch="Panda";return["Panda: Be careful! I'm almost extinct!"];
+    case "pick up bobby pin":s.hold="bobby pin";return[c+" looks at the lock..."];
+    case "pick up cheeto":s.hold="cheeto";return[c+" seems hungry..."];
+    case "eat cheeto":lose();return["Uh oh, "+c+" chokes on the cheeto..."];
+    case "insert bobby pin":s.loc="Zoo Grounds";s.hold="no item";return[c+" inserts the bobby pin into the lock,","and the cage door creaks as it opens..."];
+    case "back to zoo grounds":s.loc="Zoo Grounds";return s.hold==="map"?[c+" gazes at the map.","The map reveals another path..."]:[];
+    case "go to orangutan exhibit":s.loc="Orangutan Exhibit";return[c+" heads to orangutan exhibit."];
+    case "go to gift shop":s.loc="Gift Shop";return[c+" heads to the gift shop."];
+    case "admire statue":lose();return["Accidentally, "+c+" knocks over","the dolphin statue and gets crushed by it..."];
+    case "take a stuffie":s.hold="monkey stuffie";return["The stuffie is a monkey, how cute!"];
+    case "give stuffie":s.loc="Orangutan Exhibit";s.hold="map";return["Orangutan exchanges a map for the stuffie.","Woah, "+c+" has the Zoo Map!"];
+    case "greet orangutan":s.loc="Orangutan Exhibit ";
+      return s.hold==="monkey stuffie"?["Wise Orangutan: I've always wanted a stuffie...","*sniffle sniffle*"]:["Wise Orangutan: Go away "+c+"!"];
+    case "laugh at orangutan":lose();return["Orangutan drops a banana peel on the ground.",c+" trips into the honey badger pit!"];
+    case "go to putt-putt course":s.loc="Putt-Putt Course";return[c+" makes way to the putt-putt course."];
+    case "play putt-putt":lose();return["Clumsy "+c+" readies the golf club,","but loses balance and falls into the alligator pond..."];
+    case "drive golf cart":s.loc="Forked Path";return[c+" drives through the course.","A forked path diverges ahead..."];
+    case "back to forked path":s.loc="Forked Path";return[];
+    case "go to parking lot":s.loc="Parking Lot";return[c+" reaches the lot."];
+    case "search trash bin":s.hold="soda can";return[c+" digs through the trash bin and finds a soda can."];
+    case "venture into lot":lose();return["A minivan speeds through the lot hitting "+c+"!"];
+    case "go to zoo gates":s.loc="Zoo Gates";return[c+" arrives at the gates.","The Zookeeper paces back and forth at the exit."];
+    case "run past":lose();return[c+" tries to run past the Zookeeper!","But the Zookeeper fires his net gun and arrests "+c+"..."];
+    case "throw can at zookeeper":lose();return[c+" throws soda can at Zookeeper!","The enraged Zookeeper looks directly at "+c+",","and shoots twenty tranquilizer darts!"];
+    case "throw stuffie at zookeeper":lose();return[c+" throws stuffie at Zookeeper!","The Zookeeper seizes cute stuffie from "+c+"."];
+    case "throw stuffie in bushes":s.hold="no item";return[c+" throws the stuffie,","but the Zookeeper does not notice..."];
+    case "throw can on ground":s.loc="Zoo Gates ";s.hold="no item";return["The aluminum can rattles as it hits the ground,","and the Zookeeper runs off to investigate the sound.","In the meantime, "+c+" sneaks away..."];
+    case "escape to woods":s.status="win";return[c+" dashes into the woods and is free!"];
+  }
+  return[];
+}
+const INTRO=["You are an animal locked up at the zoo.","Choose your route wisely,","and maybe you will escape."];
+const ENDINGS=["eat cheeto","admire statue","laugh at orangutan","play putt-putt","venture into lot","run past","throw can at zookeeper","escape to woods"];
+
+// ---------- pixel drawing ----------
+const cv=document.getElementById("c"),g=cv.getContext("2d");
+const iv=document.getElementById("inv"),gi=iv.getContext("2d");
+let X=g;
+const r=(x,y,w,h,c)=>{X.fillStyle=c;X.fillRect(x|0,y|0,w,h)};
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return"rgb("+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")+")"};
+function sky(a,b,h){for(let i=0;i<9;i++)r(0,Math.floor(i*h/9),192,Math.ceil(h/9)+1,mix(a,b,i/8))}
+const FONT={Z:"111001010100111",O:"111101101101111",G:"111100101101111",I:"111010010010111",F:"111100110100100",T:"111010010010010",E:"111100110100111",X:"101101010101101",P:"110101110100100",S:"111100111001111",H:"101101111101101",A:"010101111101101",R:"110101110101101",K:"101101110101101",N:"101111111111101",L:"100100100100111",U:"101101101101111",C:"111100100100111",W:"101101111111101",Y:"101101010010010",M:"101111111101101",D:"110101101101110"};
+function txt(s,x,y,c){[...s].forEach((ch,k)=>{const f=FONT[ch];if(f)for(let i=0;i<15;i++)if(f[i]==="1")r(x+k*4+i%3,y+(i/3|0),1,1,c)})}
+let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const K="#1b1410",W="#fff6e6";
+function eye(x,y,ko,c,hl,xc){if(ko){const q=xc||K;r(x-1,y-1,1,1,q);r(x+1,y-1,1,1,q);r(x,y,1,1,q);r(x-1,y+1,1,1,q);r(x+1,y+1,1,1,q)}else{r(x,y,2,2,c||K);r(x,y,1,1,hl||W)}}
+function tiger(x,y,ko){const O="#f28a1d",P="#f2a0a8";
+  r(x+13,y+12,1,2,O);r(x+14,y+9,1,4,O);r(x+14,y+8,1,1,K);
+  r(x+1,y,3,3,O);r(x+10,y,3,3,O);r(x+2,y+1,1,1,P);r(x+11,y+1,1,1,P);
+  r(x,y+2,14,9,O);r(x+5,y+2,1,1,K);r(x+6,y+2,2,2,K);r(x+8,y+2,1,1,K);
+  r(x,y+6,2,1,K);r(x,y+8,2,1,K);r(x+12,y+6,2,1,K);r(x+12,y+8,2,1,K);
+  r(x+4,y+7,6,4,W);r(x+6,y+7,2,1,P);r(x+6,y+9,2,1,K);eye(x+3,y+5,ko);eye(x+9,y+5,ko);
+  r(x+2,y+11,10,6,O);r(x+5,y+12,4,5,W);r(x+2,y+13,2,1,K);r(x+10,y+13,2,1,K);r(x+2,y+15,2,1,K);r(x+10,y+15,2,1,K);
+  r(x+2,y+17,3,2,O);r(x+9,y+17,3,2,O)}
+function penguin(x,y,ko){const N="#1d2433",B="#f5a623";
+  r(x+4,y,6,1,N);r(x+3,y+1,8,7,N);r(x+4,y+3,6,4,W);eye(x+5,y+4,ko,N);eye(x+8,y+4,ko,N);r(x+6,y+6,2,2,B);
+  r(x+2,y+8,10,9,N);r(x+4,y+8,6,8,W);r(x+1,y+9,1,6,N);r(x+12,y+9,1,6,N);r(x+3,y+17,3,2,B);r(x+8,y+17,3,2,B)}
+function panda(x,y,ko){const P="#f4f4ef",D="#1a1a1a";
+  r(x+1,y,3,3,D);r(x+10,y,3,3,D);r(x+1,y+2,12,1,P);r(x,y+3,14,8,P);r(x+2,y+4,4,4,D);r(x+8,y+4,4,4,D);
+  eye(x+4,y+6,ko,P,"#888",P);eye(x+9,y+6,ko,P,"#888",P);r(x+6,y+8,2,1,D);r(x+6,y+10,2,1,"#c77");
+  r(x+2,y+11,10,6,P);r(x+1,y+11,3,5,D);r(x+10,y+11,3,5,D);r(x+2,y+16,4,3,D);r(x+8,y+16,4,3,D)}
+const ANIMALS={tiger,penguin,panda};
+function orangutan(x,y,mood){const R="#b4521e",Rd="#7e3410",F="#e9b682";
+  r(x,y+9,3,14,R);r(x+15,y+9,3,14,R);r(x,y+22,3,1,F);r(x+15,y+22,3,1,F);
+  r(x+3,y+2,2,7,R);r(x+13,y+2,2,7,R);r(x+4,y,10,9,R);r(x+6,y+2,6,6,F);r(x+7,y+4,1,1,K);r(x+10,y+4,1,1,K);
+  if(mood==="sad"){r(x+7,y+5,1,2,"#6cf");r(x+8,y+7,2,1,Rd)}else r(x+8,y+6,2,1,Rd);
+  r(x+3,y+9,12,10,R);r(x+5,y+10,8,7,Rd);r(x+3,y+18,1,2,R);r(x+14,y+18,1,2,R);r(x+4,y+19,4,3,Rd);r(x+10,y+19,4,3,Rd)}
+function keeper(x,y,face){const S="#e0a77a";
+  r(x+4,y-2,6,2,"#6b5a2e");r(x+2,y,10,2,"#7d6a36");r(x+4,y+2,6,5,S);
+  r(x+5,y+4,1,1,K);r(x+8,y+4,1,1,K);if(face==="mad"){r(x+4,y+3,2,1,K);r(x+8,y+3,2,1,K);r(x+6,y+6,2,1,K)}else r(x+6,y+6,2,1,"#a05a40");
+  r(x+3,y+7,8,7,"#3d7a3a");r(x+6,y+7,2,3,"#d8c690");r(x+1,y+7,2,6,"#3d7a3a");r(x+11,y+7,2,6,"#3d7a3a");r(x+1,y+13,2,1,S);r(x+11,y+13,2,1,S);
+  r(x+12,y+10,6,2,"#5a5f66");r(x+17,y+9,2,4,"#3a3d44");
+  r(x+3,y+14,8,5,"#5a4632");r(x+6,y+16,2,3,"#3f3022");r(x+3,y+19,3,1,K);r(x+8,y+19,3,1,K)}
+function item(n,x,y){
+  if(n==="cheeto"){const O="#ff8c1a";r(x,y+3,2,2,O);r(x+2,y+2,2,2,O);r(x+4,y+1,2,2,O);r(x+6,y+2,2,2,O);r(x+3,y+2,1,1,"#ffc36b")}
+  if(n==="bobby pin"){const M="#9aa3ad";r(x,y+2,8,1,M);r(x,y+4,7,1,M);r(x+7,y+2,1,3,M);r(x,y+3,1,1,"#cfd6de")}
+  if(n==="monkey stuffie"){const B="#8a5a32";r(x,y+1,1,2,B);r(x+5,y+1,1,2,B);r(x+1,y,4,4,B);r(x+2,y+1,2,2,"#e9b682");r(x+2,y+1,1,1,K);r(x+1,y+4,4,3,B);r(x+2,y+5,2,1,"#e9b682")}
+  if(n==="map"){r(x,y,8,6,"#f1e3b5");r(x+4,y,1,6,"#cdb780");r(x+1,y+2,3,1,"#d33");r(x+5,y+3,2,1,"#3a7");r(x+1,y+4,1,1,"#36c")}
+  if(n==="soda can"){r(x,y,4,7,"#d62f2f");r(x,y,4,1,"#cfd6de");r(x,y+6,4,1,"#cfd6de");r(x+1,y+3,2,1,W)}}
+function tree(x,y,G="#2f8a3c",D="#1f6a2c"){r(x+4,y+10,3,7,"#6b4423");r(x,y+3,11,8,G);r(x+1,y+1,9,2,G);r(x+3,y,5,1,G);r(x+6,y+4,5,6,D);r(x+2,y+2,2,1,"#5fc06a")}
+function pine(x,y,c,h=26){for(let i=0;i<h;i+=3){const w=Math.round(2+i*0.5);r(x-w/2,y+i,w,3,c)}r(x-1,y+h,2,3,c)}
+function bush(x,y){r(x,y+2,12,5,"#2c7a35");r(x+2,y,8,3,"#2c7a35");r(x+3,y+1,2,1,"#56b35f")}
+function cloud(x,y){r(x,y+2,18,4,W);r(x+4,y,9,3,W);r(x+2,y+5,14,1,"#d6e6f2")}
+function grass(y,a,b){r(0,y,192,108-y,a);seed=7;for(let i=0;i<70;i++)r(rnd()*192,y+2+rnd()*(106-y),1+(rnd()*2|0),1,b)}
+function car(x,y,c){r(x+3,y,14,5,c);r(x,y+5,22,6,c);r(x+5,y+1,4,4,"#a8d8f0");r(x+11,y+1,4,4,"#a8d8f0");r(x+1,y+6,2,1,"#ffe07a");r(x+3,y+10,5,3,K);r(x+15,y+10,5,3,K);r(x+4,y+11,2,1,"#888")}
+function dolphin(x,y,c="#7d8fa6"){r(x+2,y+4,14,4,c);r(x+5,y+2,8,2,c);r(x+16,y+5,3,1,c);r(x,y+2,2,3,c);r(x-1,y+6,3,2,c);r(x+8,y,2,2,c);r(x+5,y+3,6,1,"#a9b9cc");r(x+13,y+4,1,1,K)}
+
+// ---------- scenes ----------
+let t=0;const S={
+  "The Zoo"(){sky("#5ec2f2","#bfe9ff",72);cloud(20,10);cloud(140,16);r(0,58,192,14,"#7cc46a");grass(70,"#4fa64a","#3e8c3a");
+    tree(4,50);tree(28,54);tree(160,50);tree(178,55);r(66,72,60,36,"#d9b98a");
+    r(64,26,64,10,"#a8562a");r(64,26,64,2,"#c9743d");txt("ZOO",85,29,"#ffd23f");r(68,36,8,38,"#8b6b4a");r(116,36,8,38,"#8b6b4a");r(70,36,2,38,"#a88762");r(118,36,2,38,"#a88762");
+    r(76,40,40,34,"#2a4a33");for(let i=78;i<116;i+=5)r(i,40,2,34,"#5b6066");
+    tiger(48,80);penguin(89,80);panda(130,80)},
+  "Zoo Cage"(s){r(0,0,192,80,"#5b5f6b");for(let y=0;y<80;y+=6){const o=(y/6%2)*6;for(let x=-o;x<192;x+=12){r(x,y,12,1,"#4a4d57");r(x,y,1,6,"#4a4d57")}}
+    r(0,80,192,28,"#7a6a55");seed=3;for(let i=0;i<40;i++)r(rnd()*192,82+rnd()*24,3,1,"#c9a94b");r(150,92,14,4,"#3a7fbf");r(151,92,12,1,"#7fb6e3");
+    hero(s,89,79);if(s.hold!=="cheeto")item("cheeto",58,95);if(s.hold!=="bobby pin")item("bobby pin",118,96);
+    for(let x=4;x<192;x+=11){r(x,0,3,108,"#2d3037");r(x,0,1,108,"#8a8f99")}r(0,12,192,3,"#2d3037");r(0,12,192,1,"#8a8f99");r(0,60,192,3,"#2d3037");r(0,60,192,1,"#8a8f99");
+    r(160,50,9,11,"#d4a017");r(162,46,5,5,"#d4a017");r(163,47,3,4,"#2d3037");r(164,54,1,3,K)},
+  "Zoo Grounds"(s){sky("#5ec2f2","#c6ecff",60);cloud(30,8);cloud(130,14);r(0,46,192,14,"#6fb862");for(let x=0;x<192;x+=8)r(x,48,1,12,"#8b6b4a");r(0,50,192,1,"#8b6b4a");r(0,55,192,1,"#8b6b4a");
+    grass(60,"#4fa64a","#3e8c3a");for(let y=60;y<108;y++){const w=14+(y-60)*1.5;r(96-w/2,y,w,1,"#d9b98a")}
+    tree(6,40);tree(30,44);tree(150,40);tree(174,46);bush(52,54);bush(126,54);
+    r(140,62,2,22,"#6b4423");r(134,62,16,5,"#a8562a");r(146,62,5,5,"#a8562a");r(130,70,16,5,"#a8562a");r(127,70,4,5,"#a8562a");
+    if(s.hold==="map"){r(134,78,16,5,"#ffd23f");r(149,78,3,5,"#ffd23f")}
+    r(42,58,2,30,"#3a3d44");r(39,56,8,4,"#ffe9a0");hero(s,89,82)},
+  "Orangutan Exhibit"(s){sky("#7fcfb0","#d6f5d0",70);for(let i=0;i<6;i++)r(i*34-6,22+(i%2)*6,40,50,i%2?"#3d8f4a":"#4aa356");
+    r(0,70,192,38,"#6b8f3a");seed=11;for(let i=0;i<50;i++)r(rnd()*192,72+rnd()*34,2,1,"#587a2c");
+    r(146,18,8,62,"#6b4423");r(118,40,52,4,"#8b6b4a");r(118,44,52,1,"#5a4632");for(let x=124;x<170;x+=10){r(x,0,1,40,"#2d6b34")}
+    orangutan(126,17,s.hold==="monkey stuffie"&&s.loc.endsWith(" ")?"sad":"");
+    r(0,96,192,2,"#8b6b4a");for(let x=0;x<192;x+=12)r(x,90,2,8,"#8b6b4a");hero(s,40,79)},
+  "Gift Shop"(s){r(0,0,192,74,"#f2dfb4");for(let x=0;x<192;x+=10)r(x,0,4,74,"#ead19c");r(0,74,192,34,"#c96b4a");for(let y=74;y<108;y+=6)for(let x=(y/6%2)*6;x<192;x+=12)r(x,y,6,6,"#e9e2d4");
+    [18,38].forEach(y=>{r(8,y+8,74,3,"#8b5a32");for(let x=12;x<78;x+=10)item("monkey stuffie",x,y)});r(6,10,2,62,"#6b4423");r(82,10,2,62,"#6b4423");
+    txt("GIFTS",28,4,"#a8562a");r(148,70,26,12,"#b8b2a6");r(150,68,22,2,"#d8d2c6");dolphin(150,48);r(156,57,2,11,"#7d8fa6");
+    r(96,62,36,20,"#8b5a32");r(96,62,36,3,"#a87448");r(104,54,12,8,"#3a3d44");r(106,56,8,3,"#7fd48a");hero(s,64,82)},
+  "Putt-Putt Course"(s){sky("#5ec2f2","#c6ecff",58);cloud(100,8);r(0,46,192,12,"#5aa64e");grass(56,"#58b84f","#47a03f");
+    for(let i=0;i<12;i++){const w=60+Math.sin(i/11*3.14)*40;r(110-w/2,64+i,w,1,"#7ed86a")}r(128,68,3,2,K);r(129,52,1,17,W);r(130,52,8,5,"#e33");
+    r(150,28,20,22,"#d9473b");r(155,22,10,6,"#b23a30");const a=t*0.15;for(let k=0;k<4;k++){const ang=a+k*1.57;for(let d=2;d<14;d++)r(160+Math.cos(ang)*d,26+Math.sin(ang)*d,2,2,W)}r(158,40,4,10,"#5a2a20");
+    r(4,78,58,22,"#2f7fbf");r(8,76,50,2,"#2f7fbf");r(10,84,10,1,"#7fc0ef");r(36,92,12,1,"#7fc0ef");r(22,86,10,2,"#3f6a2f");r(23,85,2,1,"#c9e06a");r(28,85,2,1,"#c9e06a");
+    r(70,72,26,2,"#ddd");r(70,74,2,10,"#ddd");r(94,74,2,10,"#ddd");r(68,84,30,8,"#f4f4ef");r(70,86,8,4,"#3a7fbf");r(70,92,5,4,K);r(90,92,5,4,K);
+    hero(s,104,80)},
+  "Forked Path"(s){sky("#64b8e8","#cdeeff",56);r(0,44,192,12,"#5aa04e");grass(56,"#4fa64a","#3e8c3a");
+    for(let y=56;y<108;y++){const k=(y-56)/52;const w=10+k*24;if(y<82){const sp=(82-y)*1.7;r(96-sp-w/2,y,w,1,"#d9b98a");r(96+sp-w/2,y,w,1,"#d9b98a")}r(96-w/2,Math.max(y,80),w,1,"#d9b98a")}
+    tree(70,36);tree(110,34);tree(4,44);tree(176,42);bush(88,58);
+    r(95,64,2,18,"#6b4423");r(80,62,16,7,"#3a7fbf");txt("P",86,63,W);r(97,62,18,7,"#2f6b3a");txt("EXIT",98,63,W);hero(s,89,84)},
+  "Parking Lot"(s){sky("#f2a65e","#ffe0a6",62);r(0,48,192,14,"#7a8a6a");r(0,62,192,46,"#3b3d42");for(let x=10;x<192;x+=34)r(x,70,2,16,"#e8e8e0");for(let x=0;x<192;x+=16)r(x,94,8,1,"#e8c43a");
+    car(14,72,"#4a7fd4");car(50,72,"#e2e2e2");car(116,72,"#c7463d");r(176,50,2,40,"#55595f");r(170,48,12,3,"#55595f");r(171,51,10,1,"#ffe07a");
+    r(150,78,12,16,"#2f6b3a");r(148,76,16,3,"#26592f");r(152,82,8,1,"#3f8a4c");if(s.hold!=="soda can")r(156,74,3,2,"#d62f2f");hero(s,84,84)},
+  "Zoo Gates"(s){sky("#64b8e8","#cdeeff",50);pine(20,20,"#2c6b3a");pine(176,18,"#2c6b3a");r(0,46,192,62,"#4fa64a");r(0,82,192,26,"#d9b98a");
+    for(let x=0;x<192;x+=6)r(x,30,2,52,"#3a3d44");r(0,30,192,2,"#3a3d44");r(0,56,192,2,"#3a3d44");r(76,20,40,8,"#2f6b3a");txt("EXIT",88,22,W);r(74,28,4,54,"#55595f");r(114,28,4,54,"#55595f");
+    if(s.status==='playing')keeper(118+Math.round(Math.sin(t*0.12)*16),63);hero(s,24,82)},
+  "Zoo Gates "(s){sky("#64b8e8","#cdeeff",50);r(0,46,192,62,"#4fa64a");r(0,82,192,26,"#d9b98a");for(let x=0;x<192;x+=6)if(x<76||x>116)r(x,30,2,52,"#3a3d44");r(0,30,76,2,"#3a3d44");r(116,30,76,2,"#3a3d44");r(0,56,76,2,"#3a3d44");r(116,56,76,2,"#3a3d44");
+    pine(86,34,"#2c6b3a",34);pine(104,30,"#245c32",38);r(78,72,36,10,"#3c7a3a");r(76,20,40,8,"#2f6b3a");txt("EXIT",88,22,W);r(74,28,4,54,"#55595f");r(114,28,4,54,"#55595f");
+    r(58,30,16,26,"#3a3d44");r(118,30,16,26,"#3a3d44");item("soda can",140,92);hero(s,89,82)},
+  woods(s){sky("#0b1638","#24386e",80);seed=5;for(let i=0;i<40;i++)r(rnd()*192,rnd()*50,1,1,rnd()>.8?"#ffd23f":W);r(150,10,12,12,"#f6efd9");r(156,10,6,6,"#e3d9b8");
+    for(let i=0;i<10;i++)pine(i*21+4,40,"#16304a",40);r(0,78,192,30,"#132a20");for(let i=0;i<9;i++)pine(i*24+14,56,"#0e2218",40);hero(s,89,82)}
+};
+function hero(s,x,y){const a=ANIMALS[s.ch.toLowerCase()];if(!a)return;const bob=(!still&&s.status==="playing"&&Math.floor(t/4)%2)?1:0;a(x,y-bob,s.status==="lose");if(s.hold!=="no item"&&s.status==="playing")item(s.hold,x+12,y+10-bob)}
+function deathProps(cmd,s){
+  const hx={"Zoo Cage":89,"Gift Shop":64,"Orangutan Exhibit":40,"Orangutan Exhibit ":40,"Putt-Putt Course":104,"Parking Lot":84,"Zoo Gates":24}[s.loc];
+  if(cmd==="eat cheeto"){r(hx+4,93,2,1,"#ff8c1a");r(hx+9,95,1,1,"#ff8c1a")}
+  if(cmd==="admire statue"){r(140,82,40,4,"#8a857a");dolphin(52,74);r(56,86,24,3,"#7d8fa6")}
+  if(cmd==="laugh at orangutan"){r(hx-8,92,30,16,"#20150c");r(hx-10,90,34,3,"#5a4632");r(hx+24,94,6,2,"#ffd23f");r(hx+28,93,2,1,"#ffd23f")}
+  if(cmd==="play putt-putt"){r(4,78,58,22,"#2f7fbf");r(8,76,50,2,"#2f7fbf");r(20,80,6,4,"#3f6a2f");r(26,82,8,2,"#3f6a2f");r(30,84,4,1,W);r(14,74,2,4,W);r(38,74,2,3,W)}
+  if(cmd==="venture into lot"){car(hx-6,78,"#7a52b3");r(hx-8,80,4,1,W);r(hx-12,84,6,1,W)}
+  if(cmd==="run past"){keeper(60,63,"mad");for(let i=0;i<16;i+=3){r(hx-2+i,78,1,22,"#d8d2c6");r(hx-3,80+i,20,1,"#d8d2c6")}}
+  if(cmd==="throw can at zookeeper"){keeper(52,63,"mad");seed=9;for(let i=0;i<20;i++){const x=hx-6+rnd()*26,y=76+rnd()*24;r(x,y,3,1,"#ffd23f");r(x+3,y,1,1,"#e33")}}
+  if(cmd==="throw stuffie at zookeeper"){keeper(60,63,"mad");item("monkey stuffie",72,74)}
+}
+
+// ---------- game loop and UI ----------
+const $=id=>document.getElementById(id);
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let st,lines,last="",found=new Set();
+try{found=new Set(JSON.parse(localStorage.getItem("zooEscapeEndings")||"[]"))}catch(e){}
+function draw(){X=g;const s=st;const sc=s.status==="win"?S.woods:(S[s.loc]||S["The Zoo"]);
+  g.clearRect(0,0,192,108);sc(s);
+  if(s.status==="lose"){deathProps(last,s);g.fillStyle="rgba(120,0,0,.35)";g.fillRect(0,0,192,108)}
+  if(s.status==="quit"){g.fillStyle="rgba(0,0,0,.6)";g.fillRect(0,0,192,108)}}
+function drawInv(){X=gi;gi.clearRect(0,0,12,12);if(st.hold!=="no item")item(st.hold,st.hold==="soda can"?4:2,st.hold==="soda can"?2:3);X=g}
+function renderEnds(){$("ends").innerHTML="Endings "+ENDINGS.map(e=>'<i class="'+(found.has(e)?(e==="escape to woods"?"win":"on"):"")+'"></i>').join("")}
+function render(fresh){
+  $("hCh").textContent=st.ch==="animal"?"Animal":st.ch;$("hLoc").textContent=st.loc.trim();$("hHold").textContent=st.hold;drawInv();
+  $("talk").innerHTML="";lines.forEach(l=>{const p=document.createElement("p");p.textContent=l;if(fresh)p.className="new";$("talk").appendChild(p)});
+  const b=$("banner");b.hidden=st.status==="playing";b.className="banner"+(st.status==="lose"?" lose":"");
+  b.textContent=st.status==="win"?"YOU ESCAPED THE ZOO! CONGRATS!":st.status==="lose"?"OH NO YOU DIED!":"Goodbye!";
+  const opts=st.status==="playing"?getOptions(st):["play again"];
+  $("opts").innerHTML="";opts.forEach((o,i)=>{const bt=document.createElement("button");bt.type="button";bt.className=o==="quit"?"q":"";
+    bt.innerHTML="<kbd>"+(i+1)+"</kbd>";bt.append(o);bt.onclick=()=>choose(o);$("opts").appendChild(bt)});
+  renderEnds();draw()}
+function choose(o){
+  if(o==="play again"){st=fresh();lines=INTRO.slice();last="";render(true);return}
+  last=o;const out=processCommand(o,st);
+  lines=out.length?out:(st.status==="quit"?["Thanks for playing."]:[st.ch+" is at the "+st.loc.trim()+"."]);
+  if(st.status==="win"||st.status==="lose"){found.add(o);try{localStorage.setItem("zooEscapeEndings",JSON.stringify([...found]))}catch(e){}}
+  render(true)}
+document.addEventListener("keydown",e=>{const n=+e.key;if(n>=1&&n<=9){const b=$("opts").children[n-1];if(b){b.click();b.focus()}}});
+function start(d){st=d&&d.st?d.st:fresh();lines=d&&d.lines?d.lines:INTRO.slice();last=d&&d.last||"";render(false);
+  setInterval(()=>{if(still)return;t++;draw()},120)}
+start({});
+}
+</script>
+</body>
+</html>
