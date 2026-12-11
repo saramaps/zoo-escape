@@ -31,6 +31,10 @@ Type `play` to play or `test` to run the tests. You can also run `python zoo_esc
 | `adventure.py` | The original Python game |
 | `test_my_solution.py` | The original tests |
 
+## Possible Updates
+- an achievement system (ex. eating 100 cheetos)
+- maybe a cool thing happens when you get every ending (achievement + something awesome)
+
 ## Credits
 
 Game design and story by Sara. The pixel art is drawn in code, with no image files.
