@@ -14,7 +14,7 @@ There are **8 endings** to discover, and only one of them gets you out. The trac
 
 ## Python version
 
-The original game version of the game written in Python. Run in python terminal to play:
+The original version of the game written in Python. Run in python terminal to play:
 
 ```
 python zoo_escape.py
